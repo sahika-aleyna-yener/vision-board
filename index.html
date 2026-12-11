@@ -91,6 +91,16 @@ input.f,textarea.f{width:100%;border-radius:14px;border:1px solid var(--line);ba
 .gl{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;cursor:grab;touch-action:pan-y}.gl:active{cursor:grabbing}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #labels span{position:absolute;left:0;top:0;font-size:13px;font-weight:700;text-shadow:0 1px 6px #000;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;will-change:transform}
+.cats{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cchip{border:1px solid var(--line);background:var(--deep);border-radius:99px;padding:6px 14px;min-height:40px;font-weight:800;font-size:14px;display:inline-flex;gap:8px;align-items:center;color:var(--ink)}
+.cchip small{opacity:.65;font-weight:700}
+.cchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cchip.ghost{border-style:dashed;color:var(--soft);background:none}
+.cchip.ghost:hover{color:var(--ink);border-color:var(--acc)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--d,#fff);display:inline-block;flex:none}
+.catband{position:absolute;top:14px;left:16px;right:16px;z-index:3}
+.catband .cchip{background:#1c1440d9;backdrop-filter:blur(4px)}
+.catband .cchip[aria-pressed=true]{background:var(--ink)}
 .empty{z-index:2;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;color:var(--soft);font-weight:700;max-width:280px;background:#120c2bcc;padding:10px 16px;border-radius:14px}
 @media(max-width:600px){.star span{font-size:11px;max-width:84px}.legend{font-size:12px}}
 </style>
@@ -101,6 +111,7 @@ input.f,textarea.f{width:100%;border-radius:14px;border:1px solid var(--line);ba
   <div id="labels"></div>
   <div id="stage"></div>
   <div class="tip" id="tip"></div>
+  <div class="catband cats" id="catBand"></div>
   <div class="bandfoot"><div class="legend" id="legend"></div><button class="btn main" data-act="add" type="button" id="addBand">+ Süs ekle</button></div>
 </section>
 
@@ -150,6 +161,7 @@ input.f,textarea.f{width:100%;border-radius:14px;border:1px solid var(--line);ba
 .badge.r{left:auto;right:10px;background:var(--gold);color:#3a2a00}
 .gb{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
 .gb h3{font-size:21px}
+.cbadge{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:800;color:var(--soft)}
 .gb q{font-style:italic;color:#e3d9ff;font-size:15px;quotes:none}
 .gb .nudge{color:var(--soft);font-size:14px}
 .bar{height:8px;border-radius:9px;background:#ffffff1a;overflow:hidden;margin-top:auto}
@@ -163,6 +175,7 @@ input.f,textarea.f{width:100%;border-radius:14px;border:1px solid var(--line);ba
 <section class="wrap sec">
   <div class="shead"><div><h2>Süslerim</h2><p>Nedenini yazdığın hayaller, her gün karşına o cümleyle çıkar.</p></div>
   <div class="seg" role="group" aria-label="Filtre" id="filt"><button type="button" data-f="all" aria-pressed="true">Hepsi</button><button type="button" data-f="hayal">Hayaller</button><button type="button" data-f="hedef">Hedefler</button><button type="button" data-f="aliskanlik">Alışkanlıklar</button></div></div>
+  <div class="cats" id="catFilt" style="margin:-6px 0 20px"></div>
   <div class="goals" id="goals"></div>
 </section>
 
@@ -253,8 +266,14 @@ dialog::backdrop{background:#07041acc;backdrop-filter:blur(4px)}
 .freq button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-weight:800}
 .freq button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .danger{color:#ffb0b0}
+.clist{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.clist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--deep);border-radius:16px;padding:12px}
+.clist .colors{grid-column:1/-1;grid-row:2}
+.clist .danger{grid-row:1;grid-column:3}
+.clist .dot{width:14px;height:14px}
 </style>
 <dialog id="dlg"></dialog>
+<dialog id="catdlg"></dialog>
 
 <style>
 .focus{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 110%,#3b2470,var(--bg) 70%);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
@@ -301,6 +320,7 @@ function fresh(){return{v:3,name:'',view:'tree',items:[],log:{},letter:{text:'',
 let S=null;
 try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
 if(!S){S=fresh();try{const o=JSON.parse(localStorage.getItem('sahika-gokyuzu-2027')||'null');if(o&&o.goals){S.name=o.name||'';S.log=o.log||{};if(o.letter)S.letter=o.letter;S.items=o.goals.map(g=>({id:g.id,type:'hedef',t:g.t,s:g.s||'',why:g.why||'',c:g.c||0,img:g.img||'',steps:g.steps||[],freq:7,days:{}}))}}catch(e){}}
+S.cats=S.cats||[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: tarayıcı depolaması dolu olabilir')}};
 
 const isHab=it=>it.type==='aliskanlik';
@@ -314,7 +334,21 @@ const nextStep=it=>it.steps.findIndex(s=>!s.d);
 const dreams=()=>S.items.filter(it=>!isHab(it)&&!complete(it));
 const habits=()=>S.items.filter(isHab);
 const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
-let shift=0,filter='all';
+let shift=0,filter='all',catF='all',cdelArm=null;
+const CATC=['#ff86b8','#a98bff','#6aa8ff','#ffb067','#ffd84a','#4fd6a0','#ff6b6b','#8be0ff'];
+const SUG=['Kariyer','Eğitim','Seyahat','Sağlık','Kişisel gelişim','Sosyal','Para'];
+const catOf=it=>S.cats.find(c=>c.id===it.cat);
+const catColor=c=>CATC[c.c%CATC.length];
+const inCat=it=>catF==='all'||it.cat===catF;
+const catBadge=it=>{const c=catOf(it);return c?`<span class="cbadge" style="--d:${catColor(c)}"><i class="dot"></i>${esc(c.n)}</span>`:''};
+function addCat(name){name=name.trim();if(!name)return '';const ex=S.cats.find(c=>c.n.toLocaleLowerCase('tr')===name.toLocaleLowerCase('tr'));if(ex)return ex.id;const c={id:'c'+Date.now()+Math.floor(Math.random()*99),n:name,c:S.cats.length%CATC.length};S.cats.push(c);save();return c.id}
+const sugHTML=()=>{const l=SUG.filter(n=>!S.cats.some(c=>c.n.toLocaleLowerCase('tr')===n.toLocaleLowerCase('tr')));return l.length?`<div class="cats" style="margin-top:10px">${l.map(n=>`<button class="cchip ghost" type="button" data-act="sugcat" data-v="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>`:''};
+function renderCatBars(){
+ if(catF!=='all'&&!S.cats.some(c=>c.id===catF))catF='all';
+ const chips=S.cats.length?`<button class="cchip" type="button" data-cf="all" aria-pressed="${catF==='all'}">Hepsi</button>`+S.cats.map(c=>`<button class="cchip" type="button" data-cf="${esc(c.id)}" aria-pressed="${catF===c.id}" style="--d:${catColor(c)}"><i class="dot"></i>${esc(c.n)}<small>${S.items.filter(i=>i.cat===c.id).length}</small></button>`).join(''):'';
+ $('catBand').innerHTML=chips;
+ $('catFilt').innerHTML=chips+`<button class="cchip ghost" type="button" data-act="cats">${S.cats.length?'Kategorileri düzenle':'+ Kategori oluştur'}</button>`;
+}
 function todayDream(){const a=dreams();return a.length?a[(hash(TK)+shift)%a.length]:null}
 function gen(n){const lo=n.toLocaleLowerCase('tr'),V='aeıioöuü',v=[...lo].reverse().find(c=>V.includes(c))||'e';const m={a:'ın',ı:'ın',e:'in',i:'in',o:'un',u:'un',ö:'ün',ü:'ün'}[v];return "'"+(V.includes(lo.slice(-1))?'n':'')+m}
 function logAdd(d){S.log[TK]=Math.max(0,(S.log[TK]||0)+d)}
@@ -336,7 +370,7 @@ function treeSVG(){
   if(it.type==='hayal'){const r=15+v*9;body=`<path class="ring" d="${starPath(r)}" fill="${c}" stroke="${GOLD}" stroke-width="1.5" stroke-linejoin="round" ${v>0?'filter="url(#gl)"':''} opacity="${.65+v*.35}"/>`}
   else if(isHab(it)){const on=!!it.days[TK];body=`<g transform="scale(1.45)"><line x1="0" y1="-16" x2="0" y2="-9" stroke="#3b6b4f" stroke-width="2"/><rect x="-4" y="-11" width="8" height="5" rx="1.5" fill="#c9b98a"/><path class="ring${on?' blink':''}" d="M0 -6C7 -6 8 2 5 9 3 13 1 15 0 15-1 15-3 13-5 9-8 2-7 -6 0 -6Z" fill="${on?c:'#ffffff22'}" stroke="${c}" stroke-width="1.5" ${on?'filter="url(#gl)"':''}/></g>`}
   else{const r=12+v*8;body=`<line x1="0" y1="${-r-9}" x2="0" y2="${-r-2}" stroke="${GOLD}" stroke-width="1"/><rect x="-3" y="${-r-3}" width="6" height="4" rx="1" fill="${GOLD}"/><circle class="ring" r="${r}" fill="${c}" ${v>0?'filter="url(#gl)"':''} opacity="${.7+v*.3}"/><circle cx="${-r/3}" cy="${-r/3}" r="${r/3.2}" fill="#fff" opacity=".55"/>`}
-  return `<g class="orn${td&&td.id===it.id?' tday':''}" data-id="${esc(it.id)}" data-lbl="${esc(lbl)}" tabindex="0" role="button" aria-label="${esc(lbl)}, yüzde ${Math.round(v*100)}" transform="translate(${x} ${y})"><g class="sway" style="animation-delay:${(x*7%30)/10}s">${body}</g></g>`}).join('');
+  return `<g opacity="${inCat(it)?1:.2}" class="orn${td&&td.id===it.id?' tday':''}" data-id="${esc(it.id)}" data-lbl="${esc(lbl)}" tabindex="0" role="button" aria-label="${esc(lbl)}, yüzde ${Math.round(v*100)}" transform="translate(${x} ${y})"><g class="sway" style="animation-delay:${(x*7%30)/10}s">${body}</g></g>`}).join('');
  const g=gifts.slice(0,GIFTS.length).map((it,k)=>{const[x,y]=GIFTS[k],w=30+(k%3)*6,h=24+(k%2)*8,c=col(it),lbl=`Gerçekleşti: ${it.t}`;
   return `<g class="orn" data-id="${esc(it.id)}" data-lbl="${esc(lbl)}" tabindex="0" role="button" aria-label="${esc(lbl)}" transform="translate(${x} ${y})"><rect class="ring" x="${-w/2}" y="${-h}" width="${w}" height="${h}" rx="3" fill="${c}"/><rect x="${-w/2-2}" y="${-h-6}" width="${w+4}" height="7" rx="2" fill="${c}" stroke="#ffffff55"/><rect x="-3" y="${-h-6}" width="6" height="${h+6}" fill="${GOLD}"/><path d="M0 ${-h-6}c-10 -10 -16 -2 -8 2M0 ${-h-6}c10 -10 16 -2 8 2" fill="none" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/></g>`}).join('');
  const lights=Array.from({length:22},(_,k)=>{const t=k/21,y=130+t*250,h=halfAt(y)*.92,x=200+h*Math.sin(t*Math.PI*5.2);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="${COLORS[k%COLORS.length]}" class="blink" style="animation-delay:${(k%5)*.4}s"/>`}).join('');
@@ -355,7 +389,7 @@ function treeSVG(){
 const POS=[[10,30],[24,14],[36,38],[50,12],[62,34],[76,16],[90,36],[80,58],[56,58],[30,60],[14,56],[44,74],[68,74],[92,62],[6,12],[94,10],[20,80],[84,80],[50,36],[38,22]];
 function skySVG(){const td=todayDream();
  const st=S.items.map((it,k)=>{const p=POS[k%POS.length],v=isHab(it)?(it.days[TK]?1:.15):prog(it);
-  return `<button class="star${complete(it)?' full':''}${isHab(it)?' hab':''}${td&&td.id===it.id?' tday':''}" data-id="${esc(it.id)}" style="left:${p[0]}%;top:${p[1]}%;--c:${col(it)};--s:${10+v*20}px;--g:${8+v*34}px;--o:${.55+v*.45}" type="button" aria-label="${esc(it.t)}"><i></i><span>${esc(it.t)}</span></button>`}).join('');
+  return `<button class="star${complete(it)?' full':''}${isHab(it)?' hab':''}${td&&td.id===it.id?' tday':''}" data-id="${esc(it.id)}" style="opacity:${inCat(it)?1:.25};left:${p[0]}%;top:${p[1]}%;--c:${col(it)};--s:${10+v*20}px;--g:${8+v*34}px;--o:${.55+v*.45}" type="button" aria-label="${esc(it.t)}"><i></i><span>${esc(it.t)}</span></button>`}).join('');
  return `<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${S.items.map((_,k)=>POS[k%POS.length].join(',')).join(' ')}"></polyline></svg>${st}${S.items.length?'':'<div class="empty">Gökyüzün henüz karanlık. İlk hayalini ekleyerek bir yıldız yak.</div>'}`}
 
 function renderBand(){
@@ -384,12 +418,12 @@ function renderToday(){
  el.innerHTML=left+right;
 }
 function renderGoals(){
- const list=S.items.filter(it=>filter==='all'||it.type===filter);
+ const list=S.items.filter(it=>(filter==='all'||it.type===filter)&&inCat(it));
  $('goals').innerHTML=list.map(it=>{const v=prog(it),c=col(it);let meta,extra='';
   if(isHab(it)){const on=!!it.days[TK],sk=habStreak(it);meta=`<div class="gmeta"><span>${sk?sk+' gün seri':'Seri yok'}</span><span>${weekCount(it)}/${it.freq} bu hafta</span></div>`;extra=`<button class="btn" data-act="hab" data-id="${esc(it.id)}" aria-pressed="${on}" type="button">${on?'Bugün yapıldı':'Bugün yaptım'}</button>`}
   else{const n=nextStep(it),d=it.steps.filter(s=>s.d).length;meta=`<div class="gmeta"><span>${complete(it)?'Gerçekleşti':n>=0?'Sıradaki: '+esc(it.steps[n].t):'Adım ekle'}</span><span>${d}/${it.steps.length}</span></div>`}
   return `<article class="g" data-open="${esc(it.id)}" tabindex="0" style="--c:${c}"><div class="gimg">${it.img?`<img alt="" src="${esc(it.img)}">`:icon(it.type,'#ffffff88')}<span class="badge">${TYPES[it.type].n}</span>${complete(it)?'<span class="badge r">Hediye oldu</span>':''}</div>
-  <div class="gb"><h3>${esc(it.t)}</h3>${it.why?`<q>“${esc(it.why)}”</q>`:`<span class="nudge">Nedenini yazmak için dokun</span>`}${extra}${meta}<div class="bar"><i style="width:${v*100}%"></i></div></div></article>`}).join('')+`<button class="addg" data-act="add" type="button">+ Yeni süs ekle</button>`;
+  <div class="gb">${catBadge(it)}<h3>${esc(it.t)}</h3>${it.why?`<q>“${esc(it.why)}”</q>`:`<span class="nudge">Nedenini yazmak için dokun</span>`}${extra}${meta}<div class="bar"><i style="width:${v*100}%"></i></div></div></article>`}).join('')+`<button class="addg" data-act="add" type="button">+ Yeni süs ekle</button>`;
  document.querySelectorAll('#filt button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===filter)));
 }
 function streak(){let n=0;const d=new Date(today);if(!S.log[dkey(d)])d.setDate(d.getDate()-1);while(S.log[dkey(d)]){n++;d.setDate(d.getDate()-1)}return n}
@@ -412,7 +446,7 @@ function renderLetter(){
  el.innerHTML=`<div class="seal"><svg viewBox="0 0 150 110" aria-hidden="true"><rect x="4" y="10" width="142" height="94" rx="12" fill="#fff3d6"/><path d="M4 18l71 50 71-50" fill="none" stroke="#e6c98f" stroke-width="4"/><circle cx="75" cy="66" r="17" fill="#ff86b8"/><path d="M75 56l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#fff"/></svg>
  ${left>0?`<b>${left}</b><span>gün sonra açılacak · ${esc(open.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}))}</span><button class="link" data-act="unseal" type="button">Mühürü boz ve düzenle</button>`:`<span>Mektubunun açılma günü geldi</span><button class="btn main" data-act="openl" type="button">Mektubu aç</button>`}</div>`;
 }
-function renderAll(){renderBand();renderToday();renderGoals();renderStats();renderLetter()}
+function renderAll(){renderCatBars();renderBand();renderToday();renderGoals();renderStats();renderLetter()}
 
 function setStep(it,i,val,el){const was=complete(it);it.steps[i].d=val;logAdd(val?1:-1);save();
  if(el&&val){const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,col(it),22)}
@@ -431,6 +465,8 @@ function renderDlg(){const it=cur,c=col(it),hab=isHab(it);
  dlg.innerHTML=`<div class="dh${it.img?' ph':''}" style="--c:${c};${it.img?`background-image:url(${it.img})`:''}">${icon(it.type,'#ffffff66',it.img?'#fff':'#2a1d4a')}<div style="flex:1"><input id="dT" value="${esc(it.t)}" placeholder="${hab?'Örn. Her gün 20 dk İngilizce':'Örn. Yurt dışında bir yaz'}" aria-label="Başlık"><input class="s" id="dS" value="${esc(it.s)}" placeholder="Kısa not (isteğe bağlı)" aria-label="Kısa not"></div><button class="xbtn" data-act="close" type="button" aria-label="Kapat">×</button></div>
  <div class="db">
  <div><h4>Bu ne?</h4><div class="seg" role="group">${Object.keys(TYPES).map(t=>`<button type="button" data-act="type" data-v="${t}" aria-pressed="${it.type===t}">${TYPES[t].n}</button>`).join('')}</div></div>
+ <div><h4>Kategori</h4><div class="cats"><button class="cchip" type="button" data-act="setcat" data-v="" aria-pressed="${!it.cat}">Yok</button>${S.cats.map(c=>`<button class="cchip" type="button" data-act="setcat" data-v="${esc(c.id)}" aria-pressed="${it.cat===c.id}" style="--d:${catColor(c)}"><i class="dot"></i>${esc(c.n)}</button>`).join('')}</div>
+ <form class="addst" id="addCat" style="margin-top:10px"><input class="f" id="ncat" placeholder="Yeni kategori (örn. Kariyer)" aria-label="Yeni kategori"><button class="btn" type="submit">Oluştur</button></form>${S.cats.length<3?sugHTML():''}</div>
  <div><h4>Bunu neden istiyorum?</h4><textarea class="f" id="dW" placeholder="Gerçekleştiğinde nasıl hissedeceğim? Bu cümle her gün karşıma çıkacak.">${esc(it.why)}</textarea></div>
  ${hab?`<div><h4>Haftada kaç gün?</h4><div class="freq">${[1,2,3,4,5,6,7].map(n=>`<button type="button" data-act="freq" data-v="${n}" aria-pressed="${it.freq===n}">${n}</button>`).join('')}</div></div>
  <div><h4>Bu hafta · ${weekCount(it)}/${it.freq}</h4><div class="days">${wd.map((d,k)=>{const kk=dkey(d);return `<button type="button" data-act="day" data-k="${kk}" aria-pressed="${!!it.days[kk]}" ${d>today?'disabled':''}>${dn[k]}<br>${d.getDate()}</button>`}).join('')}</div></div>`
@@ -442,10 +478,12 @@ dlg.addEventListener('input',e=>{if(!cur)return;const id=e.target.id;if(id==='dT
 dlg.addEventListener('change',e=>{if(!cur)return;
  if(e.target.type==='checkbox')setStep(cur,+e.target.dataset.i,e.target.checked,e.target);
  if(e.target.id==='dF'&&e.target.files[0]){const im=new Image(),u=URL.createObjectURL(e.target.files[0]);im.onload=()=>{const r=Math.min(1,700/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*r;cv.height=im.height*r;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cur.img=cv.toDataURL('image/jpeg',.75);URL.revokeObjectURL(u);save();renderDlg();renderAll()};im.src=u}});
-dlg.addEventListener('submit',e=>{e.preventDefault();const v=$('nst').value.trim();if(!v)return;cur.steps.push({t:v,d:false});save();renderDlg();renderAll();$('nst').focus()});
+dlg.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='addCat'){const id=addCat($('ncat').value);if(id){cur.cat=id;save();renderDlg();renderCatBars()}return}const v=$('nst').value.trim();if(!v)return;cur.steps.push({t:v,d:false});save();renderDlg();renderAll();$('nst').focus()});
 dlg.addEventListener('click',e=>{if(e.target===dlg){dlg.close();return}const b=e.target.closest('[data-act]');if(!b||!cur)return;const a=b.dataset.act;
  if(a==='close')dlg.close();
  else if(a==='type'){cur.type=b.dataset.v;save();renderDlg()}
+ else if(a==='setcat'){cur.cat=b.dataset.v;save();renderDlg()}
+ else if(a==='sugcat'){cur.cat=addCat(b.dataset.v);save();renderDlg()}
  else if(a==='freq'){cur.freq=+b.dataset.v;save();renderDlg()}
  else if(a==='day')toggleDay(cur,b.dataset.k,b);
  else if(a==='rms'){const s=cur.steps.splice(+b.dataset.i,1)[0];if(s&&s.d)logAdd(0);save();renderDlg()}
@@ -454,16 +492,31 @@ dlg.addEventListener('click',e=>{if(e.target===dlg){dlg.close();return}const b=e
  else if(a==='delg'){if(!delArm){delArm=true;renderDlg();return}S.items=S.items.filter(x=>x!==cur);save();cur=null;dlg.close()}});
 dlg.addEventListener('close',()=>{if(cur&&!cur.t.trim()){S.items=S.items.filter(x=>x!==cur);save()}else if(cur&&isNew){toast(S.view==='sky'?'Yeni bir yıldız yandı':'Süsün ağaca asıldı');burst(innerWidth/2,innerHeight/3,col(cur),40)}cur=null;isNew=false;renderAll()});
 
-function newItem(type,t){const it={id:'i'+Date.now()+Math.floor(Math.random()*999),type,t:t||'',s:'',why:'',c:S.items.length%COLORS.length,img:'',steps:[],freq:type==='aliskanlik'?5:7,days:{}};S.items.push(it);save();return it}
+const catdlg=$('catdlg');
+function renderCatDlg(){catdlg.innerHTML=`<div class="db"><div class="row" style="justify-content:space-between"><h3 style="font-size:26px">Kategoriler</h3><button class="btn" data-act="cclose" type="button">Kapat</button></div>
+ <p style="color:var(--soft);margin:0">Süslerini kendi alanlarına göre grupla. Ağaçta bir kategori seçince yalnızca onun süsleri parlar.</p>
+ ${S.cats.length?`<ul class="clist">${S.cats.map(c=>`<li><i class="dot" style="--d:${catColor(c)}"></i><input class="f" data-cid="${esc(c.id)}" value="${esc(c.n)}" aria-label="Kategori adı"><div class="colors">${CATC.map((cc,i)=>`<button type="button" data-act="ccol" data-cid="${esc(c.id)}" data-i="${i}" style="--c:${cc}" aria-pressed="${c.c%CATC.length===i}" aria-label="Renk ${i+1}"></button>`).join('')}</div><button class="btn danger" type="button" data-act="cdel" data-cid="${esc(c.id)}">${cdelArm===c.id?'Emin misin?':'Sil'}</button></li>`).join('')}</ul>`:''}
+ <form class="addst" id="catAdd"><input class="f" id="ncat2" placeholder="Yeni kategori adı" aria-label="Yeni kategori adı"><button class="btn main" type="submit">Ekle</button></form>${sugHTML()}</div>`}
+catdlg.addEventListener('input',e=>{const id=e.target.dataset.cid;if(!id)return;const c=S.cats.find(x=>x.id===id);if(c){c.n=e.target.value;save()}});
+catdlg.addEventListener('submit',e=>{e.preventDefault();if(addCat($('ncat2').value)){renderCatDlg();$('ncat2').focus()}});
+catdlg.addEventListener('click',e=>{if(e.target===catdlg){catdlg.close();return}const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,c=S.cats.find(x=>x.id===b.dataset.cid);
+ if(a==='cclose')catdlg.close();
+ else if(a==='ccol'&&c){c.c=+b.dataset.i;save();renderCatDlg()}
+ else if(a==='sugcat'){addCat(b.dataset.v);renderCatDlg()}
+ else if(a==='cdel'&&c){if(cdelArm!==c.id){cdelArm=c.id;renderCatDlg();return}S.cats=S.cats.filter(x=>x!==c);S.items.forEach(i=>{if(i.cat===c.id)i.cat=''});cdelArm=null;save();renderCatDlg()}});
+catdlg.addEventListener('close',()=>{S.cats.forEach(c=>{if(!c.n.trim())c.n='Kategori'});save();renderAll()});
+function newItem(type,t){const it={id:'i'+Date.now()+Math.floor(Math.random()*999),type,t:t||'',s:'',why:'',c:S.items.length%COLORS.length,img:'',steps:[],freq:type==='aliskanlik'?5:7,days:{},cat:catF!=='all'?catF:''};S.items.push(it);save();return it}
 
 /* ---------- global events ---------- */
 let oType='hayal';
-document.addEventListener('click',e=>{if(dlg.contains(e.target)||$('focus').contains(e.target))return;
+document.addEventListener('click',e=>{if(dlg.contains(e.target)||catdlg.contains(e.target)||$('focus').contains(e.target))return;
+ const cf=e.target.closest('[data-cf]');if(cf){catF=cf.dataset.cf;renderCatBars();renderBand();renderGoals();return}
  const v=e.target.closest('[data-view]');if(v){S.view=v.dataset.view;save();renderBand();return}
  const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;renderGoals();return}
  const ot=e.target.closest('[data-ot]');if(ot){oType=ot.dataset.ot;document.querySelectorAll('[data-ot]').forEach(x=>x.setAttribute('aria-pressed',String(x===ot)));return}
  const b=e.target.closest('[data-act]');
  if(b){const a=b.dataset.act;
+  if(a==='cats'){cdelArm=null;renderCatDlg();catdlg.showModal();return}
   if(a==='add'){if(!S.name){$('oName')?.focus();toast('Önce adını ve ilk süsünü yaz');return}openItem(newItem('hayal').id,true)}
   else if(a==='addhab')openItem(newItem('aliskanlik').id,true);
   else if(a==='open')openItem(b.dataset.id);
@@ -562,6 +615,7 @@ function buildSky(){
  E.sky.add(new T.Points(g,new T.PointsMaterial({size:.7,map:E.glow,transparent:true,depthWrite:false,color:0xffffff,opacity:.9})));
  [[0xcdb4ff,-30,18,-60,40],[0xff86b8,35,10,-55,34],[0x6aa8ff,0,-6,-70,50]].forEach(([c,x,y,z,s])=>{const n=glowSprite(c,.16,s);n.position.set(x,y,z);E.sky.add(n)});
 }
+function fade(o){o.traverse(m=>{if(!m.material)return;if(m.material.userData.shared){m.visible=false;return}m.material.transparent=true;m.material.opacity=.14;m.material.depthWrite=false})}
 function clear3D(g){g.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();if(o.material&&!o.material.userData.shared)o.material.dispose()});while(g.children.length)g.remove(g.children[0])}
 function rebuild3D(){
  clear3D(E.tdyn);clear3D(E.sdyn);E.pick=[];E.sway=[];E.ring=null;E.labels=[];$('labels').innerHTML='';
@@ -572,7 +626,7 @@ function treeDyn(){
  const T=THREE,td=todayDream(),live=S.items.filter(it=>!complete(it)),gifts=S.items.filter(complete),n=Math.max(live.length,7);
  live.forEach((it,k)=>{
   const t=(k+.5)/n,y=4.6-t*3.55,a=k*2.39996+.6,rr=rAt(y-.32)*1.12+.16,v=prog(it),c=new T.Color(col(it)),hab=isHab(it),on=hab&&!!it.days[TK];
-  const lbl=`${TYPES[it.type].n}: ${it.t}`,ud={id:it.id,lbl};
+  const lbl=`${TYPES[it.type].n}: ${it.t}`,ud={id:it.id,lbl},dim=!inCat(it);
   const hold=new T.Group();hold.position.set(Math.sin(a)*rr,y,Math.cos(a)*rr);hold.rotation.y=a;
   const sw=new T.Group();sw.userData.ph=k*1.7;hold.add(sw);E.sway.push(sw);
   let cy;
@@ -583,15 +637,15 @@ function treeDyn(){
    const cap=new T.Mesh(E.geo.cap,E.gold);cap.position.y=-.04;sw.add(f,cap)}
   else if(it.type==='hayal'){const s=.85+v*.6;const m=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.25+v*.9,metalness:.35,roughness:.3});const st=new T.Mesh(E.geo.star,m);st.scale.setScalar(s);cy=-.34*s;st.position.y=cy;st.userData=ud;E.pick.push(st);sw.add(st)}
   else{const s=.85+v*.55;const m=new T.MeshStandardMaterial({color:c,metalness:.55,roughness:.2,emissive:c,emissiveIntensity:.08+v*.45});const b=new T.Mesh(E.geo.ball,m);b.scale.setScalar(s);cy=-.27*s-.06;b.position.y=cy;b.userData=ud;E.pick.push(b);const cap=new T.Mesh(E.geo.cap,E.gold);cap.position.y=-.04;sw.add(b,cap)}
-  if(v>0||on){const g=glowSprite(c,.3+v*.45,.9+v*1.4);g.position.y=cy;sw.add(g)}
+  if((v>0||on)&&!dim){const g=glowSprite(c,.3+v*.45,(.9+v*1.4)*(catF!=='all'?1.35:1));g.position.y=cy;sw.add(g)}
   if(td&&td.id===it.id){const ring=new T.Mesh(E.geo.ring,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9}));ring.position.y=cy;ring.position.z=.02;sw.add(ring);E.ring=ring}
-  E.tdyn.add(hold)});
- gifts.slice(0,12).forEach((it,k)=>{const a=k*2.2+.9,d=2.7+(k%3)*.45,w=.66+(k%3)*.14,h=.52+(k%2)*.2,c=new T.Color(col(it)),ud={id:it.id,lbl:'Gerçekleşti: '+it.t};
+  if(dim)fade(sw);E.tdyn.add(hold)});
+ gifts.slice(0,12).forEach((it,k)=>{const a=k*2.2+.9,d=2.55+(k%3)*.32,w=.66+(k%3)*.14,h=.52+(k%2)*.2,c=new T.Color(col(it)),ud={id:it.id,lbl:'Gerçekleşti: '+it.t};
   const g=new T.Group();g.position.set(Math.sin(a)*d,h/2-.2,Math.cos(a)*d);g.rotation.y=a*1.7;
   const box=new T.Mesh(new T.BoxGeometry(w,h,w),new T.MeshStandardMaterial({color:c,roughness:.55}));box.userData=ud;E.pick.push(box);
   const r1=new T.Mesh(new T.BoxGeometry(w*1.02,h*1.02,.07),E.gold),r2=new T.Mesh(new T.BoxGeometry(.07,h*1.02,w*1.02),E.gold);
   const bg=new T.TorusGeometry(.1,.032,8,20),b1=new T.Mesh(bg,E.gold),b2=new T.Mesh(bg,E.gold);b1.position.set(-.06,h/2+.05,0);b2.position.set(.06,h/2+.05,0);b1.rotation.set(0,Math.PI/2,.6);b2.rotation.set(0,Math.PI/2,-.6);
-  g.add(box,r1,r2,b1,b2);E.tdyn.add(g)});
+  g.add(box,r1,r2,b1,b2);if(!inCat(it))fade(g);E.tdyn.add(g)});
  const all=S.items.length,glow=all?S.items.reduce((a,it)=>a+(complete(it)?1:prog(it)),0)/all:0;
  E.star.material.emissiveIntensity=.25+glow*1.4;E.starGlow.material.opacity=.3+glow*.6;E.starGlow.scale.setScalar(1.3+glow*3);E.warm.intensity=.5+glow*1.6;
  const N=Math.round(glow*320);if(N){const p=new Float32Array(N*3);for(let i=0;i<N;i++){const a=Math.random()*6.283,y=.3+Math.random()*5.2,rr=rAt(Math.min(y,5))+.35+Math.random()*1.1;p[i*3]=Math.sin(a)*rr;p[i*3+1]=y;p[i*3+2]=Math.cos(a)*rr}
@@ -604,9 +658,9 @@ function skyDyn(){
   const core=new T.Mesh(isHab(it)?new T.OctahedronGeometry(.34):new T.SphereGeometry(.3,18,12),new T.MeshBasicMaterial({color:c}));core.scale.setScalar(.7+v*.9);core.position.copy(pos);
   const g=glowSprite(c,.35+v*.55,2+v*5.5);g.position.copy(pos);
   const h=new T.Mesh(E.geo.hit,new T.MeshBasicMaterial({visible:false}));h.scale.setScalar(1.3);h.position.copy(pos);h.userData={id:it.id,lbl:it.t};E.pick.push(h);
-  E.sdyn.add(core,g,h);
+  E.sdyn.add(core,g,h);if(!inCat(it)){core.material.transparent=true;core.material.opacity=.2;g.visible=false}
   if(td&&td.id===it.id){const ring=new T.Mesh(new T.TorusGeometry(1.1,.04,8,48),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));ring.position.copy(pos);ring.lookAt(0,0,0);E.sdyn.add(ring);E.ring=ring}
-  const sp=document.createElement('span');sp.textContent=it.t;$('labels').appendChild(sp);E.labels.push({p:pos,el:sp})});
+  const sp=document.createElement('span');sp.textContent=it.t;if(!inCat(it))sp.style.opacity='.3';$('labels').appendChild(sp);E.labels.push({p:pos,el:sp})});
  if(P.length>1){const g=new T.BufferGeometry().setFromPoints(P);E.sdyn.add(new T.Line(g,new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.22})))}
 }
 function resize3D(){if(!E.ok)return;const b=$('band'),w=b.clientWidth,h=b.clientHeight;if(!w||!h)return;E.r.setSize(w,h,false);const c=E.cam,a=w/h;c.aspect=a;

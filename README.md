@@ -11,6 +11,7 @@ Eklediğin her şey **3D bir yılbaşı ağacında süs**, ya da **gökyüzü ku
   - **Hayal**: Ağaçta parlayan yıldız
   - **Hedef**: Metalik top süs
   - **Alışkanlık**: Yapıldığı gün yanan ampul (haftalık hedef ve seri takibi)
+- **Kendi kategorilerin:** Kariyer, Seyahat, Sağlık… istediğin kadar kategori oluştur, renk ver; bir kategori seçince ağaçta yalnızca onun süsleri parlar
 - **Fotoğraflı süsler:** Fotoğraf yüklenen hayaller ağaçta altın çerçeveli madalyona dönüşür
 - **Bugünün hayali:** Her gün bir hayal, senin yazdığın "neden" cümlesi ve atılacak tek küçük adım
 - **Kar tanesi takvimi:** Adım attığın günleri gösteren seri takvimi
